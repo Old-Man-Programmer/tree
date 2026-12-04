@@ -46,14 +46,20 @@ extern FILE *outfile;
 void json_encode(FILE *fd, char *s)
 {
   char *ctrl = "0-------btn-fr------------------";
+  const char *start = s;
 
   for(;*s;s++) {
-    if ((unsigned char)*s < 32) {
-      if (ctrl[(unsigned char)*s] != '-') fprintf(fd, "\\%c", ctrl[(unsigned char)*s]);
-      else fprintf(fd, "\\u%04x", (unsigned char)*s);
-    } else if (*s == '"' || *s == '\\') fprintf(fd, "\\%c", *s);
-    else fprintf(fd, "%c", *s);
+    unsigned char c = (unsigned char)*s;
+    if (c >= 32 && c != '"' && c != '\\') continue;
+    if (s != start) fwrite(start, 1, (size_t)(s - start), fd);
+
+    if (c < 32) {
+      if (ctrl[c] != '-') fprintf(fd, "\\%c", ctrl[c]);
+      else fprintf(fd, "\\u%04x", (unsigned int)c);
+    } else fprintf(fd, "\\%c", c);
+    start = s + 1;
   }
+  if (s != start) fwrite(start, 1, (size_t)(s - start), fd);
 }
 
 void json_indent(int maxlevel)
