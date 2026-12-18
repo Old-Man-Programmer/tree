@@ -93,7 +93,7 @@ struct Flags {
   bool D, F, H, J, N, Q, R, X;
   bool inode, dev, si, du, prune, hyper;
   bool noindent, force_color, nocolor, xdev, noreport, nolinks;
-  bool ignorecase, matchdirs, fromfile, metafirst, gitignore, showinfo;
+  bool ignorecase, matchdirs, fromfile, metafirst, gitignore, gitbranch, showinfo;
   bool reverse, fflinks, htmloffset, acl, selinux, condense_singletons;
   bool colorize, ansilines, linktargetcolor, remove_space;
   int flimit, compress_indent;
@@ -123,6 +123,7 @@ struct _info {
   #endif
   char *err;
   const char *tag;
+  char *gitbranch;
   size_t condensed;
   char **comment;
   struct _info **child, *next, *tchild;
@@ -291,6 +292,7 @@ int psize(char *buf, off_t size);
 char Ftype(mode_t mode);
 struct _info *stat2info(const struct stat *st);
 char *fillinfo(char *buf, const struct _info *ent);
+char *git_branch(char *path);
 
 /* unix.c */
 int unix_printinfo(char *dirname, struct _info *file, int level);

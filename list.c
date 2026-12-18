@@ -84,6 +84,7 @@ void emit_tree(char **dirname, bool needfulltree)
       saveino(st.st_ino, st.st_dev);
       info = stat2info(&st);
       info->name = ""; //dirname[i];
+      if (flag.gitbranch && !flag.fromfile) info->gitbranch = git_branch(dirname[i]);
 
       if (needfulltree) {
 	dir = getfulltree(dirname[i], 0, st.st_dev, &(info->size), &err);
