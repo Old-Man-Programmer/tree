@@ -100,6 +100,7 @@ int unix_printfile(char *dirname, char *filename, struct _info *file, int descen
 	if ((c = Ftype(file->lnkmode))) fputc(c, outfile);
       }
     }
+    if (file->gitbranch) fprintf(outfile, " (%s)", file->gitbranch);
   }
   return 0;
 }
