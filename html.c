@@ -212,6 +212,12 @@ int html_printfile(char *dirname, char *filename, struct _info *file, int descen
   else html_encode(outfile, host);
 
   fprintf(outfile,"</a>");
+
+  if (file && file->gitbranch) {
+    fprintf(outfile," (");
+    html_encode(outfile,file->gitbranch);
+    fputc(')',outfile);
+  }
   return 0;
 }
 
