@@ -139,6 +139,11 @@ int xml_printfile(char *dirname, char *filename, struct _info *file, int descend
       html_encode(outfile,file->lnk);
       fputc('"',outfile);
     }
+    if (file->gitbranch) {
+      fprintf(outfile, " gitbranch=\"");
+      html_encode(outfile,file->gitbranch);
+      fputc('"',outfile);
+    }
     xml_fillinfo(file);
   }
   fputc('>',outfile);

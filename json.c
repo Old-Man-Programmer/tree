@@ -154,6 +154,11 @@ int json_printfile(char *dirname, char *filename, struct _info *file, int descen
       json_encode(outfile, file->lnk);
       fputc('"',outfile);
     }
+    if (file->gitbranch) {
+      fprintf(outfile, ",\"gitbranch\":\"");
+      json_encode(outfile, file->gitbranch);
+      fputc('"',outfile);
+    }
     json_fillinfo(file);
 //   if (file && file->err) fprintf(outfile, ",\"error\": \"%s\"", file->err);
     direrr = file->isdir && file->err;

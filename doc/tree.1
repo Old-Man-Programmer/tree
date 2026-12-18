@@ -31,6 +31,7 @@ tree \- list contents of directories in a tree-like format.
 [\fB-I\fP \fIpattern\fP]
 [\fB--gitignore\fP]
 [\fB--gitfile\fP[\fB=\fP]\fIfile\fP]
+[\fB--git-branch\fP]
 [\fB--matchdirs\fP]
 [\fB--metafirst\fP]
 [\fB--ignore-case\fP]
@@ -158,6 +159,14 @@ present.
 .TP
 .B --gitfile\fR[\fB=\fR]\fIfile\fP
 Use \fIfile\fP explicitly as a gitignore file.
+.PP
+.TP
+.B --git-branch
+Print the current branch, in parentheses, after each directory that is the root
+of a git repository. The branch is read directly from the repository's
+\fBHEAD\fP, following a \fB.git\fP file for submodules and worktrees. A
+detached \fBHEAD\fP is shown as \fBHEAD\fP.  The JSON and XML outputs use a
+\fBgitbranch\fP field instead.
 .PP
 .TP
 .B --ignore-case

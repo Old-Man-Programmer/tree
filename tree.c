@@ -478,6 +478,11 @@ int main(int argc, char **argv)
 	      flag.gitignore = (opt_toggle? !flag.gitignore : true);
 	      break;
 	    }
+	    if (!strcmp("--git-branch",argv[i])) {
+	      j = strlen(argv[i])-1;
+	      flag.gitbranch = (opt_toggle? !flag.gitbranch : true);
+	      break;
+	    }
 	    if (!strcmp("--info",argv[i])) {
 	      j = strlen(argv[i])-1;
 	      flag.showinfo = (opt_toggle? !flag.showinfo : true);
@@ -667,7 +672,7 @@ void usage(int n)
   fancy(n < 2? stderr: stdout,
 	"usage: \btree\r [\b-acdfghilnpqrstuvxACDFJQNSUX\r] [\b-L\r \flevel\r [\b-R\r]] [\b-H\r [-]\fbaseHREF\r]\n"
 	"\t[\b-T\r \ftitle\r] [\b-o\r \ffilename\r] [\b-P\r \fpattern\r] [\b-I\r \fpattern\r] [\b--gitignore\r]\n"
-	"\t[\b--gitfile\r[\b=\r]\ffile\r] [\b--matchdirs\r] [\b--metafirst\r] [\b--ignore-case\r]\n"
+	"\t[\b--gitfile\r[\b=\r]\ffile\r] [\b--matchdirs\r] [\b--metafirst\r] [\b--ignore-case\r] [\b--git-branch\r]\n"
 	"\t[\b--nolinks\r] [\b--hintro\r[\b=\r]\ffile\r] [\b--houtro\r[\b=\r]\ffile\r] [\b--inodes\r] [\b--device\r]\n"
 	"\t[\b--sort\r[\b=\r]\fname\r] [\b--dirsfirst\r] [\b--filesfirst\r] [\b--filelimit\r[\b=\r]\f#\r] [\b--si\r]\n"
 	"\t[\b--du\r] [\b--prune\r] [\b--charset\r[\b=\r]\fX\r] [\b--timefmt\r[\b=\r]\fformat\r] [\b--fromfile\r]\n"
@@ -695,6 +700,7 @@ void usage(int n)
 	"  \b-I\r \fpattern\r    Do not list files that match the given pattern.\n"
 	"  \b--gitignore\r   Filter by using \b.gitignore\r files.\n"
 	"  \b--gitfile\r \fX\r   Explicitly read a gitignore file.\n"
+	"  \b--git-branch\r  Print the current branch of git repositories.\n"
 	"  \b--ignore-case\r Ignore case when pattern matching.\n"
 	"  \b--matchdirs\r   Include directory names in \b-P\r pattern matching.\n"
 	"  \b--metafirst\r   Print meta-data at the beginning of each line.\n"
@@ -840,6 +846,44 @@ char *selinux_context(const char *path)
 #endif
 
 /**
+ * Returns the current branch of the git repository whose root is path, "HEAD"
+ * if HEAD is detached, or NULL if path is not a repository root.  HEAD is read
+ * directly rather than running git.  A .git file (submodules, worktrees) points
+ * to the real git directory with a "gitdir: " line.
+ */
+char *git_branch(char *path)
+{
+  char buf[PATH_MAX+1], *gitdir;
+  struct stat st;
+  FILE *fp;
+
+  gitdir = pathconcat(path, ".git", NULL);
+  if (stat(gitdir, &st) < 0) return NULL;
+  if ((st.st_mode & S_IFMT) != S_IFDIR) {
+    if ((fp = fopen(gitdir, "r")) == NULL) return NULL;
+    if (fgets(buf, PATH_MAX, fp) == NULL) buf[0] = '\0';
+    fclose(fp);
+    buf[strcspn(buf, "\r\n")] = '\0';
+    if (strncmp(buf, "gitdir: ", 8)) return NULL;
+    if (buf[8] == '/') gitdir = pathconcat(buf+8, NULL);
+    else gitdir = pathconcat(path, buf+8, NULL);
+  }
+
+  if ((fp = fopen(pathconcat(gitdir, "HEAD", NULL), "r")) == NULL) return NULL;
+  if (fgets(buf, PATH_MAX, fp) == NULL) buf[0] = '\0';
+  fclose(fp);
+  buf[strcspn(buf, "\r\n")] = '\0';
+
+  if (!strncmp(buf, "ref: refs/heads/", 16)) {
+    // reftable repositories keep this placeholder in HEAD:
+    if (!strcmp(buf+16, ".invalid")) return NULL;
+    return scopy(buf+16);
+  }
+  if (buf[0] == '\0' || !strncmp(buf, "ref: ", 5)) return NULL;
+  return scopy("HEAD");
+}
+
+/**
  * Split out stat portion from read_dir as prelude to just using stat structure directly.
  */
 struct _info *getinfo(const char *name, char *path)
@@ -939,6 +983,7 @@ struct _info *getinfo(const char *name, char *path)
 #endif
 
   ent->comment = NULL;
+  ent->gitbranch = (flag.gitbranch && isdir)? git_branch(path) : NULL;
 
   return ent;
 }
@@ -954,6 +999,7 @@ void free_dir(struct _info **d)
       for(int j=0; d[i]->comment[j] != NULL; j++) free(d[i]->comment[j]);
     }
     if (d[i]->err) free(d[i]->err);
+    if (d[i]->gitbranch) free(d[i]->gitbranch);
     // d[i]->selinux is a hashed string -- do not free.
     // d[i]->tag is a pointer to a string constant -- do not free.
     free(d[i]);
@@ -1139,6 +1185,7 @@ struct _info **unix_getfulltree(char *d, u_long lev, dev_t dev, off_t *size, cha
 	n--;
 	free(xp->name);
 	if (xp->lnk) free(xp->lnk);
+	if (xp->gitbranch) free(xp->gitbranch);
 	free(xp);
 	continue;
       }
